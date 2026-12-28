@@ -843,6 +843,10 @@
                         <input type="number" step="0.000001" id="tcm-haber" value="0" class="w-full px-2 py-2 text-xs font-bold text-red-700 bg-red-50 border border-red-300 rounded-xl tabular-nums">
                     </div>
                 </div>
+                <div id="tcm-s02-box" class="hidden">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Actualizar también en Intereses (S.02) con el nuevo DEBE</label>
+                    <select id="tcm-s02" class="w-full px-2 py-2 text-xs border border-slate-300 rounded-xl"></select>
+                </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" data-close="modal-tc-mov" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">Cancelar</button>
                     <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Guardar</button>
@@ -1829,7 +1833,8 @@
                     sumImp += parseNum(d.importePmo);
                     sumSal += parseNum(d.saldoActual);
                     var cnt = (d.movimientos || []).length;
-                    return '<tr class="hover:bg-slate-50 transition">' +
+                    var paid = isPaid(d);
+                    return '<tr class="' + (paid ? 'bg-slate-200' : 'hover:bg-slate-50') + ' transition">' +
                         '<td class="px-3 py-2.5 font-bold text-slate-700 whitespace-nowrap">' + escapeHtml(d.pagareNo) + '</td>' +
                         '<td class="px-3 py-2.5"><span class="font-bold text-slate-900">' + escapeHtml(d.deudor) + '</span>' + (d.tablaNota ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-[9px] font-bold text-slate-600">' + escapeHtml(d.tablaNota) + '</span>' : '') + '</td>' +
                         '<td class="px-3 py-2.5 text-slate-600">' + escapeHtml(d.responsable) + '</td>' +
@@ -1837,7 +1842,7 @@
                         '<td class="px-3 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">' + (d.tasaMensual || 6) + '%</span></td>' +
                         '<td class="px-3 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + (cnt > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500') + '">' + cnt + ' movs</span></td>' +
                         '<td class="px-3 py-2.5 text-right text-slate-700 tabular-nums">' + fmtMoney(d.importePmo) + '</td>' +
-                        '<td class="px-3 py-2.5 text-right font-extrabold text-red-600 bg-red-50/30 tabular-nums">' + fmtMoney(d.saldoActual) + '</td>' +
+                        '<td class="px-3 py-2.5 text-right font-extrabold ' + (paid ? 'text-emerald-600' : 'text-red-600 bg-red-50/30') + ' tabular-nums">' + fmtMoney(d.saldoActual) + '</td>' +
                         '<td class="px-3 py-2.5 text-center whitespace-nowrap"><div class="inline-flex items-center gap-1">' +
                             '<button type="button" data-ver-tc="' + d.id + '" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer">Ver</button>' +
                             '<button type="button" data-abonar="' + d.id + '" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">💰 Abonar</button>' +
@@ -1942,7 +1947,7 @@
 
                 setText('tc-title', d.pagareCode + ' — ' + d.deudor);
                 setText('tc-meta', 'Responsable: ' + (d.responsable || '-') + ' · Tasa: ' + (d.tasaMensual || 6) + '% · Int. diario est.: ' + fmtMoneyPrec(intDiarioEst) + (d.tablaNota ? ' · ' + d.tablaNota : '') + (d.tel ? ' · Tel: ' + d.tel : ''));
-                setHTML('tc-saldos', '<span class="text-blue-300">DEBE: ' + fmtMoney(totDebe) + '</span> · <span class="text-red-300">HABER: ' + fmtMoney(totHaber) + '</span> · <span class="text-white font-bold">Saldo Actual: ' + fmtMoneyPrec(d.saldoActual) + '</span>');
+                setHTML('tc-saldos', '<span class="text-blue-300">DEBE: ' + fmtMoney(totDebe) + '</span> · <span class="text-red-300">HABER: ' + fmtMoney(totHaber) + '</span> · <span class="' + (isPaid(d) ? 'text-emerald-400' : 'text-white') + ' font-bold">Saldo Actual: ' + fmtMoneyPrec(d.saldoActual) + '</span>');
 
                 var ajNota = byId('tc-ajuste-nota');
                 if (ajNota) {
@@ -1969,7 +1974,7 @@
                         '<td class="px-3 py-2 text-right text-slate-600 tabular-nums">' + (m.dias ? m.dias : '-') + '</td>' +
                         '<td class="px-3 py-2 text-right text-blue-600 font-semibold bg-blue-50/40 tabular-nums">' + (m.debe ? fmtMoneyPrec(m.debe) : '-') + '</td>' +
                         '<td class="px-3 py-2 text-right text-red-600 font-semibold bg-red-50/40 tabular-nums">' + (m.haber ? fmtMoneyPrec(m.haber) : '-') + '</td>' +
-                        '<td class="px-3 py-2 text-right font-bold text-slate-900 tabular-nums">' + fmtMoneyPrec(m.saldo) + '</td>' +
+                        '<td class="px-3 py-2 text-right font-bold ' + (Math.abs(m.saldo) < 0.015 ? 'text-emerald-600' : 'text-slate-900') + ' tabular-nums">' + fmtMoneyPrec(m.saldo) + '</td>' +
                         '<td class="px-3 py-2 text-center whitespace-nowrap">' +
                             '<button type="button" data-tc-edit="' + idx + '" title="Editar" class="px-1.5 py-0.5 rounded bg-sky-100 hover:bg-sky-200 text-sky-800 mr-1 cursor-pointer">✏️</button>' +
                             '<button type="button" data-tc-del="' + idx + '" title="Eliminar" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">🗑️</button>' +
@@ -1980,7 +1985,7 @@
                     tfoot.innerHTML = '<tr><td colspan="4" class="px-3 py-2.5 text-right">Totales de Tarjeta:</td>' +
                         '<td class="px-3 py-2.5 text-right text-blue-700 bg-blue-50 tabular-nums">' + fmtMoney(totDebe) + '</td>' +
                         '<td class="px-3 py-2.5 text-right text-red-700 bg-red-50 tabular-nums">' + fmtMoney(totHaber) + '</td>' +
-                        '<td class="px-3 py-2.5 text-right text-slate-900 font-bold tabular-nums">' + fmtMoneyPrec(d.saldoActual) + '</td><td></td></tr>';
+                        '<td class="px-3 py-2.5 text-right font-bold ' + (isPaid(d) ? 'text-emerald-600' : 'text-slate-900') + ' tabular-nums">' + fmtMoneyPrec(d.saldoActual) + '</td><td></td></tr>';
                 }
 
                 tbody.querySelectorAll('[data-tc-edit]').forEach(function (b) {
@@ -2395,6 +2400,8 @@
                     }
                 }
                 recalcSocio(s02);
+                var last = mesVal === 'NEW' ? s02.movimientos[s02.movimientos.length - 1] : s02.movimientos.find(function (x) { return x.id === mesVal; });
+                return last && last.sumandos.length ? last.sumandos[last.sumandos.length - 1].id : null;
             }
 
             function openLiquidezModal() {
@@ -2463,6 +2470,45 @@
                 showModal('modal-gen-int');
             }
 
+            // Partidas de S.02 que pueden corresponder al interés que se está editando
+            function fillS02Link(d, m) {
+                var box = byId('tcm-s02-box'), sel = byId('tcm-s02');
+                var show = !!(m && m.debe > 0 && !/prestamo|préstamo/i.test(m.concepto || ''));
+                box.classList.toggle('hidden', !show);
+                sel.innerHTML = '<option value="">No cambiar intereses</option>';
+                if (!show) return;
+                var mes = String(m.fecha || '').slice(0, 7), list = [], months = ensureS02().movimientos.filter(function (x) { return Array.isArray(x.sumandos) && x.sumandos.length; });
+                months.forEach(function (mv) {
+                    mv.sumandos.forEach(function (p) {
+                        var linked = p.id === m.s02pt, sameMonth = String(mv.fecha || '').slice(0, 7) === mes;
+                        var code = String(p.nota || '').indexOf(d.pagareCode) !== -1;
+                        var same = Math.abs(parseNum(p.monto) - m.debe) < 0.01;
+                        if (!linked && !same && !(code && sameMonth)) return;
+                        list.push({ v: mv.id + '|' + p.id, score: linked ? 8 : (same && sameMonth ? (code ? 4 : 2) : 0),
+                            t: monthLabelFromMov(mv) + ' · ' + fmtMoney(p.monto) + ' · ' + (p.nota || '') });
+                    });
+                });
+                list.sort(function (a, b) { return b.score - a.score; });
+                list.forEach(function (o) { sel.innerHTML += '<option value="' + o.v + '">' + escapeHtml(o.t) + '</option>'; });
+                if (list.length && list[0].score) sel.value = list[0].v;
+            }
+            function applyS02Link(mov) {
+                var v = byId('tcm-s02').value;
+                if (!v || byId('tcm-s02-box').classList.contains('hidden')) return false;
+                var ids = v.split('|'), s02 = ensureS02();
+                var mv = s02.movimientos.find(function (x) { return x.id === ids[0]; });
+                if (!mv) return false;
+                mv.sumandos = mv.sumandos.map(function (p) { return p.id === ids[1] ? { id: p.id, monto: mov.debe, nota: p.nota } : p; })
+                    .filter(function (p) { return p.id !== ids[1] || mov.debe; });
+                mv.ahorro = mv.sumandos.reduce(function (a, p) { return a + parseNum(p.monto); }, 0);
+                recalcSocio(s02);
+                mov.s02pt = ids[1];
+                return true;
+            }
+
+            // Préstamo liquidado: tiene movimientos y saldo en cero
+            function isPaid(d) { return (d.movimientos || []).length > 0 && Math.abs(parseNum(d.saldoActual)) < 0.015; }
+
             function openTcMovModal(deudorId, idx) {
                 var d = appState.deudores.find(function (x) { return x.id === deudorId; });
                 if (!d) return;
@@ -2476,6 +2522,7 @@
                 byId('tcm-intdia').value = m ? (m.intDia || 0) : 0;
                 byId('tcm-debe').value = m ? (m.debe || 0) : 0;
                 byId('tcm-haber').value = m ? (m.haber || 0) : 0;
+                fillS02Link(d, m);
                 showModal('modal-tc-mov');
             }
 
@@ -2770,7 +2817,7 @@
                     });
                     recalcDeudor(d);
                     if (byId('gi-sync-s02').checked && monto > 0) {
-                        addSumandoToS02Month(byId('gi-s02-mes').value, monto, 'Intereses ' + d.pagareCode + ' ' + d.deudor, fecha);
+                        d.movimientos[d.movimientos.length - 1].s02pt = addSumandoToS02Month(byId('gi-s02-mes').value, monto, 'Intereses ' + d.pagareCode + ' ' + d.deudor, fecha);
                     }
                     hideModal('modal-gen-int'); saveState(false); renderAll();
                     showToast('Intereses generados: ' + fmtMoney(monto), 'success');
@@ -2790,11 +2837,13 @@
                         dias: parseNum(byId('tcm-dias').value), debe: parseNum(byId('tcm-debe').value),
                         haber: parseNum(byId('tcm-haber').value), saldo: 0
                     };
+                    if (idx >= 0 && d.movimientos[idx]) mov.s02pt = d.movimientos[idx].s02pt;
+                    var synced = applyS02Link(mov);
                     if (idx >= 0) d.movimientos[idx] = mov;
                     else d.movimientos.push(mov);
                     recalcDeudor(d);
                     hideModal('modal-tc-mov'); saveState(false); renderAll();
-                    showToast('Movimiento guardado y saldos recalculados', 'success');
+                    showToast(synced ? 'Guardado. Intereses (S.02) actualizado' : 'Movimiento guardado y saldos recalculados', 'success');
                 });
 
                 byId('btn-int-mode-mes').addEventListener('click', function () { intViewMode = 'mes'; renderIntereses(); });
