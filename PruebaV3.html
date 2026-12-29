@@ -255,10 +255,28 @@
                         <p id="kpi-deudores" class="text-2xl font-extrabold text-red-600 mt-1 tabular-nums">$0.00</p>
                         <p id="kpi-deudores-sub" class="text-[11px] text-slate-500 mt-0.5">0 pagaré(s) · 0 movs</p>
                     </div>
+                    <div class="col-span-full space-y-3">
                     <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Cuenta NU / Liquidez Total</p>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Total en bancos</p>
                         <p id="kpi-liquidez" class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">$0.00</p>
-                        <p id="kpi-liquidez-sub" class="text-[11px] text-emerald-700 font-semibold mt-0.5">NU: $0.00 · Efectivo: $0.00</p>
+                        <p id="kpi-liquidez-sub" class="text-[11px] text-emerald-700 font-semibold mt-0.5"></p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="rounded-2xl p-4 text-white shadow" style="background:#820ad1">
+                            <p class="text-xs font-bold uppercase tracking-wider">NU</p>
+                            <p id="kpi-nu" class="text-2xl font-extrabold mt-1 tabular-nums">$0.00</p>
+                            <label class="block text-[11px] font-bold mt-3 mb-1" for="tr-nu">Nueva transferencia a NU</label>
+                            <input type="number" step="0.01" min="0" inputmode="decimal" id="tr-nu" placeholder="$0.00" class="w-full px-3 py-2 text-sm font-bold text-slate-900 bg-white rounded-xl">
+                            <button type="button" id="btn-tr-nu" class="w-full mt-2 py-2 rounded-xl bg-white text-xs font-extrabold cursor-pointer" style="color:#820ad1">+ Sumar a NU</button>
+                        </div>
+                        <div class="rounded-2xl p-4 text-white shadow" style="background:#0070e0">
+                            <p class="text-xs font-bold uppercase tracking-wider">Mercado Pago</p>
+                            <p id="kpi-mp" class="text-2xl font-extrabold mt-1 tabular-nums">$0.00</p>
+                            <label class="block text-[11px] font-bold mt-3 mb-1" for="tr-mp">Nueva transferencia a Mercado Pago</label>
+                            <input type="number" step="0.01" min="0" inputmode="decimal" id="tr-mp" placeholder="$0.00" class="w-full px-3 py-2 text-sm font-bold text-slate-900 bg-white rounded-xl">
+                            <button type="button" id="btn-tr-mp" class="w-full mt-2 py-2 rounded-xl bg-white text-xs font-extrabold cursor-pointer" style="color:#0070e0">+ Sumar a Mercado Pago</button>
+                        </div>
+                    </div>
                     </div>
                 </div>
 
@@ -612,6 +630,10 @@
                 <div>
                     <label class="block text-xs font-semibold text-emerald-700 mb-1">Cuenta NU ($)</label>
                     <input type="number" step="0.01" id="liq-nu" required class="w-full px-3 py-2 text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-300 rounded-xl tabular-nums">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1" style="color:#0070e0">Mercado Pago ($)</label>
+                    <input type="number" step="0.01" id="liq-mp" required class="w-full px-3 py-2 text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl tabular-nums">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Efectivo ($)</label>
@@ -1183,7 +1205,7 @@
             }
 
             function emptyState() {
-                return { socios: [], deudores: [], moteBloques: [], cuentaNU: 0, efectivo: 0, notaBanco: '', updatedAt: Date.now() };
+                return { socios: [], deudores: [], moteBloques: [], cuentaNU: 0, mercadoPago: 0, efectivo: 0, notaBanco: '', updatedAt: Date.now() };
             }
 
             var appState = emptyState();
@@ -1289,9 +1311,11 @@
                 var totalDeudores = (appState.deudores || []).reduce(function (acc, d) { return acc + parseNum(d.saldoActual); }, 0);
                 var cuentaNU = parseNum(appState.cuentaNU);
                 var efectivo = parseNum(appState.efectivo);
-                var cajaNormal = totalDeudores + cuentaNU + efectivo;
+                var mercadoPago = parseNum(appState.mercadoPago);
+                var bancos = cuentaNU + mercadoPago;
+                var cajaNormal = totalDeudores + bancos + efectivo;
                 var diferencia = cajaNormal - importeARepartir;
-                return { capitalSocial: capitalSocial, intereses: intereses, otrosSocios: otrosSocios, importeARepartir: importeARepartir, totalDeudores: totalDeudores, cuentaNU: cuentaNU, efectivo: efectivo, cajaNormal: cajaNormal, diferencia: diferencia };
+                return { capitalSocial: capitalSocial, intereses: intereses, otrosSocios: otrosSocios, importeARepartir: importeARepartir, totalDeudores: totalDeudores, cuentaNU: cuentaNU, mercadoPago: mercadoPago, bancos: bancos, efectivo: efectivo, cajaNormal: cajaNormal, diferencia: diferencia };
             }
 
             // ------------------------------------------------------------
@@ -1774,8 +1798,10 @@
                 setText('kpi-intereses', fmtMoney(t.intereses));
                 setText('kpi-deudores', fmtMoney(t.totalDeudores));
                 setText('kpi-deudores-sub', appState.deudores.length + ' pagaré(s) · ' + totalMovs + ' movs');
-                setText('kpi-liquidez', fmtMoney(t.cuentaNU + t.efectivo));
-                setText('kpi-liquidez-sub', 'NU: ' + fmtMoney(t.cuentaNU) + ' · Efectivo: ' + fmtMoney(t.efectivo));
+                setText('kpi-liquidez', fmtMoney(t.bancos));
+                setText('kpi-nu', fmtMoney(t.cuentaNU));
+                setText('kpi-mp', fmtMoney(t.mercadoPago));
+                setText('kpi-liquidez-sub', 'NU + Mercado Pago · Efectivo aparte: ' + fmtMoney(t.efectivo));
 
                 function row(a, b) {
                     return '<div class="flex justify-between gap-2 text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-200"><span class="font-bold">' + escapeHtml(a) + '</span><span class="font-extrabold tabular-nums">' + fmtMoney(b) + '</span></div>';
@@ -1816,7 +1842,7 @@
                 var t = getTotals();
 
                 setText('deu-close-total', fmtMoney(t.totalDeudores));
-                setText('deu-close-nu', fmtMoney(t.cuentaNU));
+                setText('deu-close-nu', fmtMoney(t.bancos));
                 setText('deu-close-ef', fmtMoney(t.efectivo));
                 setText('deu-close-nota', appState.notaBanco ? '(' + appState.notaBanco + ')' : '');
                 setText('deu-close-caja', fmtMoney(t.cajaNormal));
@@ -1855,7 +1881,7 @@
                     tfoot.innerHTML = '<tr><td colspan="6" class="px-3 py-2.5 text-right">Totales Deudores:</td>' +
                         '<td class="px-3 py-2.5 text-right tabular-nums">' + fmtMoney(sumImp) + '</td>' +
                         '<td class="px-3 py-2.5 text-right text-red-600 font-extrabold bg-red-50/60 tabular-nums">' + fmtMoney(sumSal) + '</td>' +
-                        '<td class="px-3 py-2.5 text-right text-[10px] text-slate-600 tabular-nums"><span class="text-emerald-600 font-bold">NU: ' + fmtMoney(t.cuentaNU) + '</span> · Efec: ' + fmtMoney(t.efectivo) + '</td></tr>';
+                        '<td class="px-3 py-2.5 text-right text-[10px] text-slate-600 tabular-nums"><span class="text-emerald-600 font-bold">Bancos: ' + fmtMoney(t.bancos) + '</span> · Efec: ' + fmtMoney(t.efectivo) + '</td></tr>';
                 }
 
                 tbody.querySelectorAll('[data-ver-tc]').forEach(function (b) {
@@ -2290,7 +2316,7 @@
                         return '<tr><td class="px-4 py-2 font-bold text-slate-700">' + escapeHtml(s.noSocio) + '</td><td class="px-4 py-2 text-slate-800">' + escapeHtml(s.nombre) + '</td><td class="px-4 py-2 text-right text-slate-600 tabular-nums">' + pct.toFixed(2) + '%</td><td class="px-4 py-2 text-right font-bold tabular-nums">' + fmtMoney(sal) + '</td></tr>';
                     }).join('');
                     rowsHtml += '<tr class="bg-slate-100 font-extrabold"><td colspan="3" class="px-4 py-2.5">Importe a repartir</td><td class="px-4 py-2.5 text-right tabular-nums">' + fmtMoney(t.importeARepartir) + '</td></tr>' +
-                        '<tr class="bg-slate-50 font-extrabold"><td colspan="3" class="px-4 py-2.5">Caja Normal (<span class="text-red-600">Deudores: ' + fmtMoney(t.totalDeudores) + '</span> + <span class="text-emerald-600">Cuenta NU: ' + fmtMoney(t.cuentaNU) + '</span> + Efectivo: ' + fmtMoney(t.efectivo) + ')</td><td class="px-4 py-2.5 text-right tabular-nums">' + fmtMoney(t.cajaNormal) + '</td></tr>' +
+                        '<tr class="bg-slate-50 font-extrabold"><td colspan="3" class="px-4 py-2.5">Caja Normal (<span class="text-red-600">Deudores: ' + fmtMoney(t.totalDeudores) + '</span> + <span class="text-emerald-600">Bancos: ' + fmtMoney(t.bancos) + '</span> + Efectivo: ' + fmtMoney(t.efectivo) + ')</td><td class="px-4 py-2.5 text-right tabular-nums">' + fmtMoney(t.cajaNormal) + '</td></tr>' +
                         '<tr class="font-extrabold ' + (Math.abs(t.diferencia) <= 0.05 ? 'text-emerald-700' : 'text-red-600') + '"><td colspan="3" class="px-4 py-2.5">Diferencia</td><td class="px-4 py-2.5 text-right tabular-nums">' + fmtMoney(t.diferencia) + '</td></tr>';
                     rBody.innerHTML = rowsHtml;
                 }
@@ -2406,6 +2432,7 @@
 
             function openLiquidezModal() {
                 byId('liq-nu').value = parseNum(appState.cuentaNU);
+                byId('liq-mp').value = parseNum(appState.mercadoPago);
                 byId('liq-efectivo').value = parseNum(appState.efectivo);
                 byId('liq-nota').value = appState.notaBanco || '';
                 showModal('modal-liquidez');
@@ -2725,10 +2752,23 @@
                 byId('btn-open-liquidez').addEventListener('click', openLiquidezModal);
                 byId('btn-deu-edit-nu').addEventListener('click', openLiquidezModal);
                 byId('btn-deu-edit-ef').addEventListener('click', openLiquidezModal);
+                [['nu', 'cuentaNU', 'NU'], ['mp', 'mercadoPago', 'Mercado Pago']].forEach(function (b) {
+                    byId('btn-tr-' + b[0]).addEventListener('click', function () {
+                        var monto = parseNum(byId('tr-' + b[0]).value);
+                        if (!(monto > 0)) return showToast('Escribe el monto recibido', 'warn');
+                        if (!confirm('¿Sumar ' + fmtMoney(monto) + ' a ' + b[2] + '?')) return;
+                        pushHistory();
+                        appState[b[1]] = Math.round((parseNum(appState[b[1]]) + monto) * 100) / 100;
+                        byId('tr-' + b[0]).value = '';
+                        saveState(false); renderAll();
+                        showToast(fmtMoney(monto) + ' sumados a ' + b[2], 'success');
+                    });
+                });
                 byId('form-liquidez').addEventListener('submit', function (e) {
                     e.preventDefault();
                     pushHistory();
                     appState.cuentaNU = parseNum(byId('liq-nu').value);
+                    appState.mercadoPago = parseNum(byId('liq-mp').value);
                     appState.efectivo = parseNum(byId('liq-efectivo').value);
                     appState.notaBanco = (byId('liq-nota').value || '').trim();
                     hideModal('modal-liquidez'); saveState(false); renderAll();
