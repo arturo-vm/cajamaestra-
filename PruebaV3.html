@@ -2767,6 +2767,13 @@
                     showToast('Cliente / Préstamo guardado', 'success');
                 });
 
+                // DEBE = Int. x Día × Días escritos a mano (no se toman del calendario)
+                ['tcm-dias', 'tcm-intdia'].forEach(function (id) {
+                    byId(id).addEventListener('input', function () {
+                        var dias = parseNum(byId('tcm-dias').value), porDia = parseNum(byId('tcm-intdia').value);
+                        if (dias > 0 && porDia > 0) byId('tcm-debe').value = Math.round(dias * porDia * 100) / 100;
+                    });
+                });
                 byId('tarjetas-resp').addEventListener('change', function (e) {
                     var first = appState.deudores.find(function (d) { return !e.target.value || (d.responsable || 'Sin asignar').trim() === e.target.value; });
                     if (first) activeTarjetaId = first.id;
