@@ -2442,7 +2442,7 @@
                 var d = id ? appState.deudores.find(function (x) { return x.id === id; }) : null;
                 setText('df-title', d ? ('Editar Cliente (' + d.pagareCode + ')') : 'Nuevo Deudor / Pagaré');
                 byId('df-id').value = d ? d.id : '';
-                byId('df-pagare').value = d ? d.pagareNo : String(appState.deudores.length + 1).padStart(2, '0');
+                byId('df-pagare').value = d ? d.pagareNo : String(siguientePagare()).padStart(2, '0');
                 byId('df-responsable').value = d ? d.responsable : 'Arturo VB';
                 byId('df-nombre').value = d ? d.deudor : '';
                 byId('df-tel').value = d ? (d.tel || '') : '';
@@ -2560,6 +2560,11 @@
                 recalcSocio(s02);
                 mov.s02pt = ids[1];
                 return true;
+            }
+
+            // El número más alto que exista + 1 (aunque se hayan borrado pagarés intermedios)
+            function siguientePagare() {
+                return appState.deudores.reduce(function (max, x) { return Math.max(max, parseNum(x.pagareNum)); }, 0) + 1;
             }
 
             // Préstamo liquidado: tiene movimientos y saldo en cero
@@ -2782,7 +2787,7 @@
                     e.preventDefault();
                     pushHistory();
                     var id = byId('df-id').value;
-                    var pNum = normPagare(byId('df-pagare').value) || (appState.deudores.length + 1);
+                    var pNum = normPagare(byId('df-pagare').value) || siguientePagare();
                     var existing = id ? appState.deudores.find(function (x) { return x.id === id; }) : null;
                     var obj = {
                         id: id || uid('deu'),
