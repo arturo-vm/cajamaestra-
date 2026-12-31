@@ -1056,7 +1056,7 @@
             var fmtMoney = function (n) { return fmtMXN.format(Number(n) || 0); };
             var fmtMoneyPrec = function (n) {
                 var v = Number(n) || 0;
-                return v.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 2, maximumFractionDigits: 4 });
+                return v.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 2, maximumFractionDigits: 2 });
             };
 
             function escapeHtml(str) {
