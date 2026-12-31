@@ -2352,7 +2352,7 @@
                 var all = [cols.map(function (c) { return c[0]; })].concat(rows, foot ? [foot] : []);
                 var laid = all.map(function (r, i) {
                     var bold = i === 0 || (foot && i === all.length - 1);
-                    var cells = r.map(function (v, k) { return wrap(v, cols[k][1] - 14, 19, bold); });
+                    var cells = r.map(function (v, k) { return wrap(v, cols[k][1] - 14, 19, bold || !!cols[k][3]); });
                     return { cells: cells, bold: bold, h: Math.max.apply(null, cells.map(function (c) { return c.length; })) * 27 + 22 };
                 });
                 var H = headH + laid.reduce(function (a, r) { return a + r.h; }, 0) + P;
@@ -2377,8 +2377,8 @@
                     r.cells.forEach(function (lines, k) {
                         var right = cols[k][2];
                         g.textAlign = right ? 'right' : 'left';
-                        g.fillStyle = i === 0 ? '#64748b' : '#0f172a';
-                        font(19, r.bold);
+                        g.fillStyle = cols[k][3] || (i === 0 ? '#64748b' : '#0f172a');
+                        font(19, r.bold || !!cols[k][3]);
                         lines.forEach(function (t, n) { g.fillText(t, right ? x + cols[k][1] - 8 : x, y + 12 + n * 27); });
                         x += cols[k][1];
                     });
@@ -2408,17 +2408,15 @@
                 var d = appState.deudores.find(function (x) { return x.id === activeTarjetaId; });
                 if (!d) return showToast('Elige un cliente', 'warn');
                 var movs = d.movimientos || [];
-                var debe = movs.reduce(function (a, m) { return a + parseNum(m.debe); }, 0);
-                var haber = movs.reduce(function (a, m) { return a + parseNum(m.haber); }, 0);
                 shareImage(d.pagareCode + '_' + d.deudor, [
                     { text: d.pagareCode + ' — ' + d.deudor, size: 30, bold: true },
                     { text: byId('tc-meta').textContent, size: 19, color: '#cbd5e1' },
-                    { text: 'DEBE: ' + fmtMoney(debe) + '  ·  HABER: ' + fmtMoney(haber) + '  ·  Saldo Actual: ' + fmtMoney(d.saldoActual), size: 22, bold: true, color: isPaid(d) ? '#34d399' : '#ffffff' }
-                ], [['FECHA', 130], ['INT. X DÍA', 125, true], ['CONCEPTO', 238], ['DÍAS', 65, true], ['DEBE', 150, true], ['HABER', 150, true], ['SALDO', 150, true]],
+                    { text: 'Saldo Actual: ' + fmtMoney(d.saldoActual), size: 22, bold: true, color: isPaid(d) ? '#34d399' : '#ffffff' }
+                ], [['FECHA', 130], ['INT. X DÍA', 125, true], ['CONCEPTO', 238], ['DÍAS', 65, true], ['DEBE', 150, true, '#2563eb'], ['HABER', 150, true, '#dc2626'], ['SALDO', 150, true, '#0f172a']],
                 movs.map(function (m) {
                     return [m.fecha ? formatDateDisplay(m.fecha) : '-', m.intDia ? fmtMoney(m.intDia) : '-', m.concepto || '', m.dias || '-',
                         m.debe ? fmtMoney(m.debe) : '-', m.haber ? fmtMoney(m.haber) : '-', fmtMoney(m.saldo)];
-                }), ['', '', 'Totales', '', fmtMoney(debe), fmtMoney(haber), fmtMoney(d.saldoActual)]);
+                }), null);
             }
 
             function shareMote(id) {
