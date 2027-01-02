@@ -66,6 +66,7 @@
         html.dark [class*="bg-rose-50/"],
         html.dark [class*="bg-amber-50/"]{background-color:transparent!important}
         html.dark #auth-tab-login.bg-white,html.dark #auth-tab-register.bg-white{background-color:#334155!important;color:#fff!important}
+        html.dark #deu-close-nu{color:#d8b4fe!important}
         html.dark .tab-active{background:#e2e8f0!important;color:#0f172a!important}
         html.dark #card-intereses{background:#162033!important;border-color:#7c8cff!important;color:#a5b0ff!important}
         html.dark #card-disponible{border-color:#c084fc!important;color:#d8b4fe!important}
@@ -355,7 +356,7 @@
                 <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div>
                         <h2 class="text-base font-extrabold text-slate-900">Deudores (Pagarés)</h2>
-                        <p class="text-xs text-slate-500">Consulta las 31 tarjetas de Estado Clientes, abona intereses o capital, edita o elimina registros.</p>
+                        <p id="deu-subtitulo" class="text-xs text-slate-500">Consulta las tarjetas de Estado Clientes, abona intereses o capital, edita o elimina registros.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <input type="text" id="search-deudor" placeholder="Buscar pagaré, deudor..." class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 w-44 sm:w-52">
@@ -400,10 +401,10 @@
                         </div>
                         <div class="px-5 py-3 flex items-center justify-between gap-3">
                             <div class="flex items-center gap-2">
-                                <span class="font-bold text-emerald-700">cuenta NU</span>
-                                <button type="button" id="btn-deu-edit-nu" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold cursor-pointer">✏️ Editar</button>
+                                <span class="font-bold" style="color:#820ad1">Total en bancos</span>
+                                <button type="button" id="btn-deu-edit-nu" class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-bold cursor-pointer" style="color:#820ad1">✏️ Editar</button>
                             </div>
-                            <span id="deu-close-nu" class="font-extrabold text-emerald-600 text-sm tabular-nums">$0.00</span>
+                            <span id="deu-close-nu" class="font-extrabold text-sm tabular-nums" style="color:#820ad1">$0.00</span>
                         </div>
                         <div class="px-5 py-3 flex items-center justify-between gap-3">
                             <div class="flex items-center gap-2">
@@ -1897,6 +1898,7 @@
 
                 byId('btn-share-deu').classList.toggle('hidden', prev === 'Todos' || !list.length);
                 listaVisible = { resp: prev, items: list };
+                setText('deu-subtitulo', 'Consulta las ' + appState.deudores.length + ' tarjetas de Estado Clientes, abona intereses o capital, edita o elimina registros.');
 
                 var tbody = byId('deudores-table-body');
                 var tfoot = byId('deudores-table-foot');
@@ -2383,11 +2385,124 @@
                 }
             }
 
+            // ---------- PDF VECTORIAL (se puede hacer zoom sin perder calidad) ----------
+            // Anchos de Helvetica y Helvetica-Bold para los caracteres 32 a 126
+            var ANCHOS = [
+                '278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584',
+                '278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584'
+            ].map(function (t) { return t.split(' ').map(Number); });
+
+            function winAnsi(text) {
+                var extra = { '—': 151, '–': 150, '’': 146, '‘': 145, '“': 147, '”': 148, '•': 149, '€': 128, '…': 133 };
+                return Array.from(String(text)).map(function (ch) {
+                    var c = ch.charCodeAt(0);
+                    return extra[ch] ? String.fromCharCode(extra[ch]) : (c >= 32 && c <= 255 ? ch : ''); // emojis fuera
+                }).join('').replace(/\(\s+/g, '(');
+            }
+
+            // Imita las funciones del canvas que usa renderShare, pero escribe un PDF
+            function pdfContext() {
+                var ops = [], image = null;
+                function rgb(hex) { return [1, 3, 5].map(function (i) { return (parseInt(hex.substr(i, 2), 16) / 255).toFixed(3); }).join(' '); }
+                return {
+                    fillStyle: '#000000', font: '', textAlign: 'left', textBaseline: 'top',
+                    scale: function () {},
+                    size: function () { return +(this.font.match(/(\d+(?:\.\d+)?)px/) || [0, 19])[1]; },
+                    bold: function () { return /^700/.test(this.font); },
+                    measureText: function (t) {
+                        var w = ANCHOS[this.bold() ? 1 : 0];
+                        var total = Array.from(winAnsi(t)).reduce(function (a, ch) {
+                            var c = ch.normalize('NFD').charCodeAt(0);
+                            return a + (c >= 32 && c <= 126 ? w[c - 32] : ch === '—' || ch.charCodeAt(0) === 151 ? 1000 : ch === '·' ? 278 : 556);
+                        }, 0);
+                        return { width: total * this.size() / 1000 };
+                    },
+                    fillRect: function (x, y, w, h) { ops.push({ c: rgb(this.fillStyle), r: [x, y, w, h] }); },
+                    fillText: function (t, x, y) {
+                        if (this.textAlign === 'right') x -= this.measureText(t).width;
+                        ops.push({ c: rgb(this.fillStyle), t: winAnsi(t).replace(/[\\()]/g, '\\$&'), x: x, y: y, s: this.size(), f: this.bold() ? 2 : 1 });
+                    },
+                    drawImage: function (img, x, y, w, h) {
+                        var cv = document.createElement('canvas'); cv.width = img.naturalWidth || img.width; cv.height = img.naturalHeight || img.height;
+                        var g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+                        var d = g.getImageData(0, 0, cv.width, cv.height).data, color = [], alpha = [];
+                        for (var i = 0; i < d.length; i += 4) {
+                            color.push(((1 << 24) | (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]).toString(16).slice(1));
+                            alpha.push((256 + d[i + 3]).toString(16).slice(1));
+                        }
+                        image = { w: cv.width, h: cv.height, color: color.join('') + '>', alpha: alpha.join('') + '>', x: x, y: y, dw: w, dh: h };
+                    },
+                    blob: function (W, H) {
+                        var body = ops.map(function (o) {
+                            if (o.r) return o.c + ' rg ' + o.r[0] + ' ' + (H - o.r[1] - o.r[3]) + ' ' + o.r[2] + ' ' + o.r[3] + ' re f';
+                            return 'BT ' + o.c + ' rg /F' + o.f + ' ' + o.s + ' Tf ' + o.x.toFixed(2) + ' ' + (H - o.y - o.s * 0.8).toFixed(2) + ' Td (' + o.t + ') Tj ET';
+                        }).join('\n');
+                        if (image) body += '\nq ' + image.dw + ' 0 0 ' + image.dh + ' ' + image.x + ' ' + (H - image.y - image.dh) + ' cm /Im1 Do Q';
+                        function stream(dict, data) { return '<< ' + dict + ' /Length ' + data.length + ' >>\nstream\n' + data + '\nendstream'; }
+                        function font(name) { return '<< /Type /Font /Subtype /Type1 /BaseFont /' + name + ' /Encoding /WinAnsiEncoding >>'; }
+                        var objs = [
+                            '<< /Type /Catalog /Pages 2 0 R >>',
+                            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+                            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >>' + (image ? ' /XObject << /Im1 7 0 R >>' : '') + ' >> >>',
+                            stream('', body), font('Helvetica'), font('Helvetica-Bold')
+                        ];
+                        if (image) {
+                            var head = '/Type /XObject /Subtype /Image /Width ' + image.w + ' /Height ' + image.h + ' /BitsPerComponent 8 /Filter /ASCIIHexDecode';
+                            objs.push(stream(head + ' /ColorSpace /DeviceRGB /SMask 8 0 R', image.color), stream(head + ' /ColorSpace /DeviceGray', image.alpha));
+                        }
+                        var out = '%PDF-1.4\n', at = [];
+                        objs.forEach(function (o, i) { at.push(out.length); out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+                        var xref = out.length;
+                        out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + at.map(function (n) { return String(n).padStart(10, '0') + ' 00000 n \n'; }).join('') +
+                            'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+                        var bytes = new Uint8Array(out.length);
+                        for (var i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i);
+                        return bytes;
+                    }
+                };
+            }
+
+            // Logo grande (solo el símbolo) para que el PDF se vea nítido
+            function logoGrande() {
+                var full = document.querySelector('img[alt="CajaPro"]');
+                if (!full || !full.naturalWidth) return byId('app-logo');
+                var cv = document.createElement('canvas'), g = cv.getContext('2d');
+                cv.width = full.naturalWidth; cv.height = full.naturalHeight; g.drawImage(full, 0, 0);
+                var d = g.getImageData(0, 0, cv.width, cv.height).data, minX = cv.width, maxX = 0, maxY = 0, visto = false;
+                for (var y = 0; y < cv.height; y++) {
+                    var hay = false;
+                    for (var x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4 + 3] > 10) { hay = true; minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
+                    if (hay) { visto = true; maxY = y; } else if (visto && y > cv.height * 0.4) break; // hueco antes del texto
+                }
+                var out = document.createElement('canvas'); out.width = maxX - minX + 1; out.height = maxY + 1;
+                out.getContext('2d').drawImage(cv, -minX, 0);
+                return out;
+            }
+
+            // Pregunta el formato antes de compartir
+            function shareImage(nombre, head, cols, rows, foot, marks) {
+                var box = document.createElement('div');
+                box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:24px';
+                var card = document.createElement('div');
+                card.style.cssText = 'background:#fff;color:#0f172a;border-radius:16px;padding:20px;width:100%;max-width:320px;text-align:center';
+                card.innerHTML = '<p style="font-weight:800;margin-bottom:12px">¿Cómo quieres compartir?</p>';
+                [['img', '🖼️ Imagen', '#059669'], ['pdf', '📄 PDF', '#4f46e5'], ['', 'Cancelar', '#64748b']].forEach(function (op) {
+                    var b = document.createElement('button');
+                    b.type = 'button'; b.textContent = op[1];
+                    b.style.cssText = 'display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;color:#fff;font-weight:700;background:' + op[2];
+                    b.addEventListener('click', function () { box.remove(); if (op[0]) renderShare(op[0], nombre, head, cols, rows, foot, marks); });
+                    card.appendChild(b);
+                });
+                box.appendChild(card);
+                document.body.appendChild(box);
+            }
+
             // ---------- COMPARTIR COMO IMAGEN ----------
             // head: líneas del encabezado; cols: [título, ancho, alineadoDerecha]; rows y foot: textos por columna
-            function shareImage(nombre, head, cols, rows, foot, marks) {
+            function renderShare(fmt, nombre, head, cols, rows, foot, marks) {
                 var W = 1080, P = 36, S = 2;
-                var cv = document.createElement('canvas'), g = cv.getContext('2d');
+                var pdf = fmt === 'pdf';
+                var cv = document.createElement('canvas'), g = pdf ? pdfContext() : cv.getContext('2d');
                 function font(size, bold) { g.font = (bold ? '700 ' : '400 ') + size + 'px Inter, system-ui, sans-serif'; }
                 function wrap(text, width, size, bold) {
                     font(size, bold);
@@ -2421,9 +2536,9 @@
                 g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
                 g.fillStyle = '#0f172a'; g.fillRect(0, 0, W, headH);
                 g.textBaseline = 'top';
-                var logo = byId('app-logo');
-                if (logo && logo.complete && logo.naturalWidth) {
-                    var lw = 88, lh = lw * logo.naturalHeight / logo.naturalWidth;
+                var logo = pdf ? logoGrande() : byId('app-logo');
+                if (logo && (logo.naturalWidth || logo.width)) {
+                    var lw = 88, lh = lw * (logo.naturalHeight || logo.height) / (logo.naturalWidth || logo.width);
                     g.drawImage(logo, P, 30, lw, lh);
                 }
                 g.fillStyle = '#ffffff'; font(34, true); g.fillText('CajaPro', P + 108, 36);
@@ -2448,18 +2563,24 @@
                     y += r.h;
                     g.fillStyle = '#e2e8f0'; g.fillRect(P, y - 1, W - 2 * P, 1);
                 });
-                sendImage(cv, nombre.replace(/[^\wÁÉÍÓÚÑáéíóúñ]+/g, '_') + '.png');
+                var base = nombre.replace(/[^\wÁÉÍÓÚÑáéíóúñ]+/g, '_');
+                if (pdf) sendFile(g.blob(W, Math.ceil(H)), base + '.pdf', 'application/pdf');
+                else sendImage(cv, base + '.png');
             }
 
             function sendImage(cv, filename) {
                 var bin = atob(cv.toDataURL('image/png').split(',')[1]), bytes = new Uint8Array(bin.length);
                 for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                var file = new File([bytes], filename, { type: 'image/png' });
+                sendFile(bytes, filename, 'image/png');
+            }
+
+            function sendFile(bytes, filename, type) {
+                var file = new File([bytes], filename, { type: type });
                 function download() {
                     var url = URL.createObjectURL(file), a = document.createElement('a');
                     a.href = url; a.download = filename;
                     document.body.appendChild(a); a.click(); a.remove();
-                    showToast('Imagen descargada', 'success');
+                    showToast('Archivo descargado', 'success');
                 }
                 if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     navigator.share({ files: [file] }).catch(function (e) { if (e.name !== 'AbortError') download(); });
