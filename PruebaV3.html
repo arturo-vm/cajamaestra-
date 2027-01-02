@@ -166,8 +166,6 @@
                     </div>
                 </div>
 
-                <button type="button" id="btn-wipe" class="ml-auto px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer border-amber-500 text-amber-300">🧹 Borrar datos</button>
-
                 <div class="flex items-center gap-1.5 flex-wrap">
                     <button type="button" id="btn-save" title="Guardar cambios ahora" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition cursor-pointer">
                         Guardar
@@ -191,6 +189,7 @@
                     <button type="button" id="btn-logout" class="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-semibold border border-rose-500/40 transition cursor-pointer">
                         Cerrar Sesión
                     </button>
+                    <button type="button" id="btn-wipe" class="ml-auto px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer border-amber-500 text-amber-300">🧹 Borrar datos</button>
                 </div>
             </div>
 
@@ -275,12 +274,12 @@
 
                 <!-- EXACTAMENTE 4 TARJETAS KPI ÚNICAS -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                    <div id="card-intereses" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                         <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Capital Social (S.01)</p>
                         <p id="kpi-capital" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">$0.00</p>
                         <p id="kpi-capital-sub" class="text-[11px] text-slate-500 mt-0.5">Aportaciones netas S.01</p>
                     </div>
-                    <div class="rounded-2xl p-4 shadow-sm" style="background:#fff;border:2px solid #0000FF;color:#0000FF">
+                    <div id="card-intereses" class="rounded-2xl p-4 shadow-sm" style="background:#fff;border:2px solid #0000FF;color:#0000FF">
                         <p class="text-[10px] font-bold uppercase tracking-wider">Intereses Netos (S.02)</p>
                         <p id="kpi-intereses" class="text-2xl font-extrabold mt-1 tabular-nums">$0.00</p>
                         <p id="kpi-intereses-sub" class="text-[11px] mt-0.5">Rendimientos menos retiros</p>
