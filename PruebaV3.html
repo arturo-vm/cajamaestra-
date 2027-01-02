@@ -52,11 +52,12 @@
         html.dark #app-screen,html.dark .bg-slate-100{background-color:#0b1120!important}
         html.dark .bg-white:not(button),html.dark [class*="bg-white rounded"]{background-color:#162033!important}
         html.dark .bg-slate-50,html.dark .bg-slate-200,html.dark [class*="hover:bg-slate-50"]:hover{background-color:#1f2b42!important}
-        html.dark [class*="bg-indigo-50"],html.dark [class*="bg-emerald-50"],html.dark [class*="bg-red-50"],html.dark [class*="bg-blue-50"],html.dark [class*="bg-rose-50"]{background-color:#1b2740!important}
+        html.dark [class~="bg-indigo-50"],html.dark [class~="bg-emerald-50"],html.dark [class~="bg-red-50"],html.dark [class~="bg-blue-50"],html.dark [class~="bg-rose-50"]{background-color:#1b2740!important}
         html.dark .text-slate-900,html.dark .text-slate-800,html.dark .text-slate-700{color:#f1f5f9!important}
         html.dark .text-slate-600,html.dark .text-slate-500{color:#a9b6c9!important}
         html.dark [class*="border-slate-"],html.dark [class*="divide-slate-"]>*{border-color:#334155!important}
         html.dark input:not([type=file]),html.dark select,html.dark textarea{background-color:#0f172a!important;color:#f1f5f9!important}
+        html.dark button.bg-white:not([id^="btn-tr-"]):not(.tab-active){background-color:#1f2b42!important;color:#f1f5f9!important;border:1px solid #475569!important}
         html.dark .tab-active{background:#e2e8f0!important;color:#0f172a!important}
         html.dark #card-intereses{background:#162033!important;border-color:#7c8cff!important;color:#a5b0ff!important}
         html.dark #card-disponible{border-color:#c084fc!important;color:#d8b4fe!important}
@@ -157,6 +158,8 @@
                     </div>
                 </div>
 
+                <button type="button" id="btn-wipe" class="ml-auto px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer border-amber-500 text-amber-300">🧹 Borrar datos</button>
+
                 <div class="flex items-center gap-1.5 flex-wrap">
                     <button type="button" id="btn-save" title="Guardar cambios ahora" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition cursor-pointer">
                         Guardar
@@ -177,7 +180,6 @@
                         Importar JSON
                     </button>
                     <button type="button" id="btn-dark" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer border-slate-600 text-slate-200">🌙 Modo oscuro</button>
-                    <button type="button" id="btn-wipe" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer border-amber-500 text-amber-300">🧹 Borrar datos</button>
                     <button type="button" id="btn-logout" class="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-semibold border border-rose-500/40 transition cursor-pointer">
                         Cerrar Sesión
                     </button>
