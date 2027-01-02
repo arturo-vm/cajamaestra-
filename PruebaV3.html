@@ -343,6 +343,7 @@
                         <button type="button" id="btn-add-deudor" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
                             + Nuevo Deudor / Pagaré
                         </button>
+                        <button type="button" id="btn-share-deu" title="Compartir lista" aria-label="Compartir lista" class="hidden p-2.5 rounded-xl bg-slate-900 text-white cursor-pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
                     </div>
                 </div>
 
@@ -1836,6 +1837,21 @@
                 setHTML('responsables-summary', Object.keys(porResp).map(function (k) { return row(k, porResp[k]); }).join('') || '<p class="text-xs text-slate-400">Sin datos.</p>');
             }
 
+            var listaVisible = { resp: 'Todos', items: [] };
+            function shareDeudores() {
+                var items = listaVisible.items;
+                shareImage('Deudores_' + listaVisible.resp,
+                    [{ text: 'Deudores (Pagarés) · Responsable: ' + listaVisible.resp, size: 28, bold: true }],
+                    [['PAGARÉ', 92], ['DEUDOR', 250], ['RESPONSABLE', 174], ['FECHA PMO.', 138], ['TASA', 72, true], ['IMPORTE PMO.', 146, true], ['SALDO ACTUAL', 136, true, '#dc2626']],
+                    items.map(function (d) {
+                        var extra = [d.tabla, d.tablaNota].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(' · ');
+                        return [d.pagareNo, d.deudor + (extra ? ' (' + extra + ')' : ''), d.responsable || 'Sin asignar', d.fecha ? formatDateDisplay(d.fecha) : '-',
+                            (d.tasaMensual || 0) + '%', fmtMoney(d.importePmo), fmtMoney(d.saldoActual)];
+                    }), null,
+                    // filas liquidadas: fondo gris y saldo verde, como en pantalla
+                    items.map(function (d) { return isPaid(d) ? { bg: '#e2e8f0', color: { 6: '#059669' } } : null; }));
+            }
+
             function renderDeudores() {
                 var sel = byId('filter-responsable');
                 var prev = sel ? (sel.value || 'Todos') : 'Todos';
@@ -1856,6 +1872,9 @@
                     var mQ = !q || normText(d.deudor).indexOf(q) !== -1 || normText(d.pagareNo).indexOf(q) !== -1 || normText(d.pagareCode).indexOf(q) !== -1;
                     return mResp && mQ;
                 });
+
+                byId('btn-share-deu').classList.toggle('hidden', prev === 'Todos' || !list.length);
+                listaVisible = { resp: prev, items: list };
 
                 var tbody = byId('deudores-table-body');
                 var tfoot = byId('deudores-table-foot');
@@ -2344,7 +2363,7 @@
 
             // ---------- COMPARTIR COMO IMAGEN ----------
             // head: líneas del encabezado; cols: [título, ancho, alineadoDerecha]; rows y foot: textos por columna
-            function shareImage(nombre, head, cols, rows, foot) {
+            function shareImage(nombre, head, cols, rows, foot, marks) {
                 var W = 1080, P = 36, S = 2;
                 var cv = document.createElement('canvas'), g = cv.getContext('2d');
                 function font(size, bold) { g.font = (bold ? '700 ' : '400 ') + size + 'px Inter, system-ui, sans-serif'; }
@@ -2392,11 +2411,13 @@
                 y = headH;
                 laid.forEach(function (r, i) {
                     if (i === 0 || r.bold) { g.fillStyle = '#f1f5f9'; g.fillRect(0, y, W, r.h); }
+                    var mark = (marks && i > 0 && marks[i - 1]) || null;
+                    if (mark) { g.fillStyle = mark.bg; g.fillRect(0, y, W, r.h); }
                     var x = P;
                     r.cells.forEach(function (lines, k) {
                         var right = cols[k][2];
                         g.textAlign = right ? 'right' : 'left';
-                        g.fillStyle = cols[k][3] || (i === 0 ? '#64748b' : '#0f172a');
+                        g.fillStyle = (mark && mark.color[k]) || cols[k][3] || (i === 0 ? '#64748b' : '#0f172a');
                         font(19, r.bold || !!cols[k][3]);
                         lines.forEach(function (t, n) { g.fillText(t, right ? x + cols[k][1] - 8 : x, y + 12 + n * 27); });
                         x += cols[k][1];
@@ -2948,6 +2969,7 @@
                         if (dias > 0 && porDia > 0) byId('tcm-debe').value = Math.round(dias * porDia * 100) / 100;
                     });
                 });
+                byId('btn-share-deu').addEventListener('click', shareDeudores);
                 byId('btn-share-tc').addEventListener('click', shareTarjeta);
                 byId('tarjetas-resp').addEventListener('change', function (e) {
                     var first = appState.deudores.find(function (d) { return !e.target.value || (d.responsable || 'Sin asignar').trim() === e.target.value; });
