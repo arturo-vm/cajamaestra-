@@ -252,15 +252,24 @@
                         <p id="kpi-capital" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">$0.00</p>
                         <p id="kpi-capital-sub" class="text-[11px] text-slate-500 mt-0.5">Aportaciones netas S.01</p>
                     </div>
-                    <div class="bg-white rounded-2xl p-4 border border-indigo-200 shadow-sm">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Intereses Netos (S.02)</p>
-                        <p id="kpi-intereses" class="text-2xl font-extrabold text-indigo-700 mt-1 tabular-nums">$0.00</p>
-                        <p id="kpi-intereses-sub" class="text-[11px] text-slate-500 mt-0.5">Rendimientos menos retiros</p>
+                    <div class="rounded-2xl p-4 shadow-sm text-white" style="background:#14275c">
+                        <p class="text-[10px] font-bold uppercase tracking-wider">Intereses Netos (S.02)</p>
+                        <p id="kpi-intereses" class="text-2xl font-extrabold mt-1 tabular-nums">$0.00</p>
+                        <p id="kpi-intereses-sub" class="text-[11px] mt-0.5">Rendimientos menos retiros</p>
                     </div>
                     <div class="bg-white rounded-2xl p-4 border border-red-200 shadow-sm">
                         <p class="text-[10px] font-bold uppercase tracking-wider text-red-600">Saldo Actual Deudores</p>
                         <p id="kpi-deudores" class="text-2xl font-extrabold text-red-600 mt-1 tabular-nums">$0.00</p>
                         <p id="kpi-deudores-sub" class="text-[11px] text-slate-500 mt-0.5">0 pagaré(s) · 0 movs</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-emerald-300 shadow-sm">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">TOTAL Disponible</p>
+                        <p id="kpi-disponible" class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">$0.00</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Bancos + Efectivo</p>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <div class="rounded-xl bg-slate-100 p-2"><p class="text-[10px] font-bold text-slate-500">Bancos</p><p id="kpi-disp-bancos" class="text-xs font-extrabold tabular-nums">$0.00</p></div>
+                            <div class="rounded-xl bg-slate-100 p-2"><p class="text-[10px] font-bold text-slate-500">Efectivo</p><p id="kpi-disp-efectivo" class="text-xs font-extrabold tabular-nums">$0.00</p></div>
+                        </div>
                     </div>
                     <div class="col-span-full space-y-3">
                     <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
@@ -1791,7 +1800,7 @@
 
                 setText('cuadre-caja', fmtMoney(t.cajaNormal));
                 setText('cuadre-repartir', fmtMoney(t.importeARepartir));
-                setText('cuadre-diferencia', fmtMoney(t.diferencia));
+                setText('cuadre-diferencia', fmtMoney(Math.abs(t.diferencia) < 0.005 ? 0 : t.diferencia));
 
 
                 var ok = Math.abs(t.diferencia) <= 0.05;
@@ -1809,6 +1818,9 @@
                 setText('kpi-liquidez', fmtMoney(t.bancos));
                 setText('kpi-nu', fmtMoney(t.cuentaNU));
                 setText('kpi-mp', fmtMoney(t.mercadoPago));
+                setText('kpi-disponible', fmtMoney(t.bancos + t.efectivo));
+                setText('kpi-disp-bancos', fmtMoney(t.bancos));
+                setText('kpi-disp-efectivo', fmtMoney(t.efectivo));
                 setText('kpi-liquidez-sub', 'NU + Mercado Pago · Efectivo aparte: ' + fmtMoney(t.efectivo));
 
                 function row(a, b) {
