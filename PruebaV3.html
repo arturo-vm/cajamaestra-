@@ -46,6 +46,22 @@
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
     </style>
+<style>
+        html.dark{color-scheme:dark}
+        html.dark body{background:#0b1120!important;color:#e2e8f0}
+        html.dark #app-screen,html.dark .bg-slate-100{background-color:#0b1120!important}
+        html.dark .bg-white:not(button),html.dark [class*="bg-white rounded"]{background-color:#162033!important}
+        html.dark .bg-slate-50,html.dark .bg-slate-200,html.dark [class*="hover:bg-slate-50"]:hover{background-color:#1f2b42!important}
+        html.dark [class*="bg-indigo-50"],html.dark [class*="bg-emerald-50"],html.dark [class*="bg-red-50"],html.dark [class*="bg-blue-50"],html.dark [class*="bg-rose-50"]{background-color:#1b2740!important}
+        html.dark .text-slate-900,html.dark .text-slate-800,html.dark .text-slate-700{color:#f1f5f9!important}
+        html.dark .text-slate-600,html.dark .text-slate-500{color:#a9b6c9!important}
+        html.dark [class*="border-slate-"],html.dark [class*="divide-slate-"]>*{border-color:#334155!important}
+        html.dark input:not([type=file]),html.dark select,html.dark textarea{background-color:#0f172a!important;color:#f1f5f9!important}
+        html.dark .tab-active{background:#e2e8f0!important;color:#0f172a!important}
+        html.dark #card-intereses{background:#162033!important;border-color:#7c8cff!important;color:#a5b0ff!important}
+        html.dark #card-disponible{border-color:#c084fc!important;color:#d8b4fe!important}
+    </style>
+    <script>try{if(localStorage.getItem('cajapro_dark')==='1')document.documentElement.classList.add('dark')}catch(e){}</script>
 </head>
 <body class="font-sans antialiased min-h-screen flex flex-col">
 
@@ -160,6 +176,8 @@
                     <button type="button" id="btn-import-json" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition cursor-pointer">
                         Importar JSON
                     </button>
+                    <button type="button" id="btn-dark" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer border-slate-600 text-slate-200">🌙 Modo oscuro</button>
+                    <button type="button" id="btn-wipe" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer border-amber-500 text-amber-300">🧹 Borrar datos</button>
                     <button type="button" id="btn-logout" class="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-semibold border border-rose-500/40 transition cursor-pointer">
                         Cerrar Sesión
                     </button>
@@ -247,7 +265,7 @@
 
                 <!-- EXACTAMENTE 4 TARJETAS KPI ÚNICAS -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <div id="card-intereses" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                         <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Capital Social (S.01)</p>
                         <p id="kpi-capital" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">$0.00</p>
                         <p id="kpi-capital-sub" class="text-[11px] text-slate-500 mt-0.5">Aportaciones netas S.01</p>
@@ -262,7 +280,7 @@
                         <p id="kpi-deudores" class="text-2xl font-extrabold text-red-600 mt-1 tabular-nums">$0.00</p>
                         <p id="kpi-deudores-sub" class="text-[11px] text-slate-500 mt-0.5">0 pagaré(s) · 0 movs</p>
                     </div>
-                    <div class="bg-white rounded-2xl p-4 shadow-sm" style="border:2px solid #820ad1;color:#820ad1">
+                    <div id="card-disponible" class="bg-white rounded-2xl p-4 shadow-sm" style="border:2px solid #820ad1;color:#820ad1">
                         <p class="text-[10px] font-bold uppercase tracking-wider">TOTAL Disponible</p>
                         <p id="kpi-disponible" class="text-2xl font-extrabold mt-1 tabular-nums">$0.00</p>
                         <p class="text-[11px] mt-0.5">Bancos + Efectivo</p>
@@ -2872,6 +2890,29 @@
                     } else {
                         executeExcelImport(file);
                     }
+                });
+
+                // Modo oscuro: se recuerda en este dispositivo
+                var darkBtn = byId('btn-dark');
+                function darkLabel() { darkBtn.textContent = document.documentElement.classList.contains('dark') ? '☀️ Modo claro' : '🌙 Modo oscuro'; }
+                darkLabel();
+                darkBtn.addEventListener('click', function () {
+                    var on = document.documentElement.classList.toggle('dark');
+                    try { localStorage.setItem('cajapro_dark', on ? '1' : '0'); } catch (e) {}
+                    darkLabel();
+                });
+                // Borrar todo: primero respaldo JSON, luego segunda confirmación
+                byId('btn-wipe').addEventListener('click', function () {
+                    if (!cloudLoaded) return showToast('Sin conexión con la nube: recarga antes de borrar', 'warn');
+                    if (!confirm('Vas a BORRAR TODOS los datos de tu caja, también en la nube.\n\nPrimero se descargará un respaldo JSON. ¿Continuar?')) return;
+                    byId('btn-export-json').click();
+                    setTimeout(function () {
+                        if (!confirm('Revisa que el respaldo JSON esté en tus Descargas.\n\n¿Borrar todo definitivamente?')) return showToast('No se borró nada', 'info');
+                        pushHistory();
+                        appState = emptyState(); activeTarjetaId = null;
+                        saveState(false); renderAll();
+                        showToast('Datos borrados', 'success');
+                    }, 1500);
                 });
 
                 byId('btn-export-json').addEventListener('click', function () {
